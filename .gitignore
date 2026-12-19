@@ -1,0 +1,7 @@
+.tmp-valun-snap/
+.tmp-snap.tar
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
