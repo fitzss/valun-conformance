@@ -1,7 +1,7 @@
 """Generate and verify canonical Valun v1.2.1 polyglot conformance vectors.
 
 Strictly pure Python standard library (imports only from stdlib plus the
-read-only sealed `valun-core` snapshot at commit `65301f21f631493df76898a44bc174eafb802288`).
+read-only sealed `valun-core` tree at commit `bc58f498bdd517ffcd9c8612a04d2ea8a3093c1c`).
 
 Outputs are 100% deterministic across repeated runs (no wall-clock timestamps
 or fresh OS randomness inside generated vectors; hedged-Schnorr nonces use
@@ -30,8 +30,10 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SNAP = REPO_ROOT / ".tmp-valun-snap"
 DEFAULT_VECTORS = REPO_ROOT / "vectors" / "valun_v1_conformance_vectors.json"
-SEALED_PY_COMMIT = "65301f21f631493df76898a44bc174eafb802288"
-SEALED_TS_COMMIT = "9ad7729"
+SEALED_PY_COMMIT = "bc58f498bdd517ffcd9c8612a04d2ea8a3093c1c"
+SEALED_PY_CODE_COMMIT = "55381b22227a0811c05547fd59b2810eafcbfe4c"
+SEALED_TS_COMMIT = "620fa23c27786399a4078b315ffa921fa2b9865a"
+PREVIOUS_DOCUMENTED_DELTAS = 11
 PROTOCOL_VERSION = "1.2.1"
 SCHEMA_ID = "valun-conformance-vectors/1"
 MAX_I63 = (1 << 63) - 1
@@ -260,7 +262,7 @@ def build_vectors(mods: dict[str, Any]) -> dict[str, Any]:
         parity="exact_3way",
         rfc8785_delta=True,
         note=(
-            "Sealed Python 65301f2 (json.dumps sort_keys=True), TS 9ad7729 (compareCodePoints), "
+            "Sealed Python bc58f49 (json.dumps sort_keys=True), TS 620fa23 (compareCodePoints), "
             "and browser viewer all sort by Unicode code point (U+FB33 before U+1F600). "
             "Strict RFC 8785 section 3.2.3 UTF-16BE code-unit ordering puts U+1F600 (0xD83D 0xDE00) "
             "before U+FB33 (0xFB33), verified separately via expected_rfc8785_utf16be."
@@ -297,11 +299,11 @@ def build_vectors(mods: dict[str, Any]) -> dict[str, Any]:
         "Lone UTF-16 high surrogate escape \\uD800",
         '{"a":"\\uD800"}',
         "lone_surrogate",
-        parity="documented_delta",
-        node_expected="accept",
+        parity="exact_3way",
+        node_expected="reject",
         note=(
-            "Python passport.strict_json_loads_bytes (65301f2) and Go reject lone surrogates; "
-            "TS crypto.parseStrictJson (9ad7729) delegates to JS JSON.parse, which accepts them."
+            "Closed in Drop-50 (TS 620fa23): TS crypto.parseStrictJson now rejects lone UTF-16 "
+            "surrogates by default (rejectLoneSurrogates=true), matching Python and Go."
         ),
     )
 
@@ -438,11 +440,11 @@ def build_vectors(mods: dict[str, Any]) -> dict[str, Any]:
         "IPv6-mapped 0.127.0.1 written as ::ffff:7f:1 (not 127.0.0.0/8)",
         "::ffff:7f:1",
         False,
-        parity="documented_delta",
-        node_bool=True,
+        parity="exact_3way",
+        node_bool=False,
         note=(
-            "proxy_client.mjs:90 checks cleaned.startsWith('::ffff:7f'), which falsely classifies "
-            "::ffff:7f:1 (0.127.0.1) as loopback. Python ipaddress and Go net/netip return false."
+            "Closed in Drop-50 (TS 620fa23, HOST-01): TS isLoopbackHost replaced the ::ffff:7f "
+            "prefix check with strict 128-bit IPv6 parsing, matching Python ipaddress and Go net/netip."
         ),
     )
 
@@ -495,24 +497,22 @@ def build_vectors(mods: dict[str, Any]) -> dict[str, Any]:
         "Embedded userinfo credentials in URL",
         "https://user:pass@example.com/a",
         "reject",
-        parity="documented_delta",
-        py_expected="accept",
-        py_normalized=x402.normalize_request_url("https://user:pass@example.com/a"),
+        parity="exact_3way",
+        py_expected="reject",
         node_expected="reject",
         go_expected="reject",
-        note="TS normalizeRequestUrl, Go NormalizeRequestURL, and Python passport.parse_target_url reject userinfo; Python x402_netted.normalize_request_url silently drops it.",
+        note="Closed in Drop-51 (Python bc58f49, URL-01): Python x402_netted.normalize_request_url now rejects authority userinfo, matching TS, Go, and passport.parse_target_url.",
     )
     add_url(
         "URL-D02",
         "Backslash in URL authority/path",
         "https://example.com\\evil",
         "reject",
-        parity="documented_delta",
-        py_expected="accept",
-        py_normalized=x402.normalize_request_url("https://example.com\\evil"),
+        parity="exact_3way",
+        py_expected="reject",
         node_expected="reject",
         go_expected="reject",
-        note="TS normalizeRequestUrl, Go NormalizeRequestURL, and Python passport.parse_target_url reject backslashes; Python x402_netted.normalize_request_url accepts them.",
+        note="Closed in Drop-51 (Python bc58f49, URL-02): Python x402_netted.normalize_request_url now rejects backslashes, matching TS, Go, and passport.parse_target_url.",
     )
     add_url(
         "URL-D03",
@@ -532,12 +532,11 @@ def build_vectors(mods: dict[str, Any]) -> dict[str, Any]:
         "Triple-slash URL https:///missing-host (RFC 3986 empty authority vs WHATWG slash collapse)",
         "https:///missing-host",
         "reject",
-        parity="documented_delta",
+        parity="exact_3way",
         py_expected="reject",
-        node_expected="accept",
-        node_normalized="https://missing-host/",
+        node_expected="reject",
         go_expected="reject",
-        note="Python urlsplit and Go net/url reject empty authority; WHATWG URL collapses extra slashes for special schemes and promotes 'missing-host' to host.",
+        note="Closed in Drop-95 (TS v1.2.1 seal): @valun/x402 normalizeRequestUrl now rejects empty-authority triple-slash URLs, matching Python, Edge, and Go.",
     )
 
     for vid, desc, status, origin_url, location, pinned_hosts, carrying_pay in (
@@ -788,13 +787,13 @@ def build_vectors(mods: dict[str, Any]) -> dict[str, Any]:
         {
             "id": "PRF-D02",
             "description": "v1z. fragment containing non-standard JSON NaN",
-            "parity": "documented_delta",
+            "parity": "exact_3way",
             "expected": "reject",
-            "python_expected": "accept",
+            "python_expected": "reject",
             "node_expected": "reject",
             "go_expected": "reject",
             "input": frag_nan,
-            "note": "Python erc8004_accountability.py:139 calls json.loads without parse_constant, accepting NaN; TS and Go reject.",
+            "note": "Closed in Drop-51 (Python bc58f49, PROOF-02): Python decode_proof_fragment now passes parse_constant=_reject_constant, rejecting NaN/Infinity like TS and Go.",
         }
     )
 
@@ -934,7 +933,7 @@ def build_vectors(mods: dict[str, Any]) -> dict[str, Any]:
             "accepted": pr_payload["accepts"][0],
             "payload": {"voucher": voucher},
         }
-        tx_id = cbor.blake2b256(b"valun/x402-netted/tx/2:" + x402._canonical_json_bytes(voucher)).hex()
+        tx_id = x402.compute_voucher_tx_id(voucher)
         return x402.encode_x402_header(env), env, rcpt_msg, v_msg, tx_id
 
     ps_b64, ps_env, rcpt_msg_1, v_msg_1, tx_id_1 = build_signed_ps(1, "seq1")
@@ -1122,11 +1121,15 @@ def build_vectors(mods: dict[str, Any]) -> dict[str, Any]:
     core_neg = sum(1 for arr in suites.values() for v in arr if v["parity"] != "documented_delta" and not _is_positive(v))
     delta_cnt = sum(1 for arr in suites.values() for v in arr if v["parity"] == "documented_delta")
 
+    remaining_deltas = [v["id"] for arr in suites.values() for v in arr if v["parity"] == "documented_delta"]
+    closed_deltas = ["JCS-D01", "LOOP-D01", "URL-D01", "URL-D02", "URL-D04", "PRF-D02"]
+
     return {
         "schema": SCHEMA_ID,
         "protocol_version": PROTOCOL_VERSION,
         "source_commits": {
             "python_valun_core": SEALED_PY_COMMIT,
+            "python_valun_core_code": SEALED_PY_CODE_COMMIT,
             "typescript_valun_x402": SEALED_TS_COMMIT,
         },
         "constants": {
@@ -1146,6 +1149,10 @@ def build_vectors(mods: dict[str, Any]) -> dict[str, Any]:
             "core_positive": core_pos,
             "core_negative": core_neg,
             "documented_deltas": delta_cnt,
+            "previous_documented_deltas": PREVIOUS_DOCUMENTED_DELTAS,
+            "closed_delta_count": len(closed_deltas),
+            "closed_deltas": closed_deltas,
+            "remaining_delta_ids": remaining_deltas,
             "suite_counts": {k: len(v) for k, v in suites.items()},
         },
         "suites": suites,
@@ -1375,6 +1382,7 @@ def verify_python(mods: dict[str, Any], doc: dict[str, Any]) -> dict[str, int]:
                 )
                 ok = (
                     v_msg.hex() == v["expected_voucher_msg_hex"]
+                    and x402.compute_voucher_tx_id(voucher) == v["expected_tx_id_hex"]
                     and schnorr.schnorr_verify(v_sig, v_msg, pk)
                     and rcpt.seq == 1
                     and rcpt.amount == 100
@@ -1459,7 +1467,7 @@ def check_hygiene(root: Path) -> None:
     allowed_imports = set(sys.stdlib_module_names) | {"valun_core", "__future__"}
     py_checked = 0
     for py_file in sorted(root.rglob("*.py")):
-        if ".tmp-valun-snap" in py_file.parts or ".git" in py_file.parts or "__pycache__" in py_file.parts:
+        if any(p.startswith(".tmp-") for p in py_file.parts) or ".git" in py_file.parts or "__pycache__" in py_file.parts:
             continue
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
         for node in ast.walk(tree):
@@ -1480,7 +1488,7 @@ def check_hygiene(root: Path) -> None:
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
-        if ".tmp-valun-snap" in path.parts or ".git" in path.parts or "__pycache__" in path.parts:
+        if any(p.startswith(".tmp-") for p in path.parts) or ".git" in path.parts or "__pycache__" in path.parts:
             continue
         if path.suffix.lower() not in text_exts and path.name not in {"LICENSE", ".gitignore"}:
             continue
@@ -1497,10 +1505,10 @@ def check_hygiene(root: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate and verify Valun v1.2.1 conformance vectors.")
-    parser.add_argument("--snap", type=Path, default=DEFAULT_SNAP, help="Path to read-only sealed 65301f2 snapshot")
+    parser.add_argument("--snap", type=Path, default=DEFAULT_SNAP, help="Path to read-only sealed valun-core tree")
     parser.add_argument("--out", type=Path, default=DEFAULT_VECTORS, help="Path to conformance vectors JSON")
-    parser.add_argument("--generate", action="store_true", help="Generate vectors JSON from sealed 65301f2")
-    parser.add_argument("--verify", action="store_true", help="Verify vectors JSON against sealed 65301f2")
+    parser.add_argument("--generate", action="store_true", help="Generate vectors JSON from sealed valun-core")
+    parser.add_argument("--verify", action="store_true", help="Verify vectors JSON against sealed valun-core")
     parser.add_argument("--check-hygiene", action="store_true", help="Run stdlib AST and zero-jargon checks")
     args = parser.parse_args()
 

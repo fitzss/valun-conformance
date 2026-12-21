@@ -1,4 +1,4 @@
-// Zero-dependency Node 20+ conformance verifier against sealed `@valun/x402` @ `9ad7729`.
+// Zero-dependency Node 20+ conformance verifier against sealed `@valun/x402` @ `620fa23`.
 // Uses strictly Node built-ins (`node:crypto`, `node:fs`, `node:http`, `node:path`,
 // `node:stream`, `node:url`) plus direct ESM imports of the sealed sibling TS SDK.
 
@@ -388,9 +388,46 @@ async function main() {
     } else if (v.kind === "mandate_seq") {
       const ch = mw.buildPaymentRequired("https://merchant.example/v1/resource", { method: "POST" });
       const reqItem = ch.payload.accepts[0];
-      let headerVal;
-      if (v.seq < 0) {
-        // signPaymentForRequirement rejects negative seq when packing uint64be receipt; test both.
+      if (v.expected === "accept") {
+        const signed = x402Mod.signPaymentForRequirement(reqItem, ch.payload.resource, {
+          agentSecretKey: payerSkHex,
+          url: "https://merchant.example/v1/resource",
+          method: "POST",
+          mandateId16: "bb".repeat(16),
+          seq: v.seq,
+          allowedNetworks: [doc.constants.neutral_offline_network],
+          now: fixedNow,
+        });
+        const res = makeMockRes();
+        const accepted = await mw(
+          {
+            method: "POST",
+            url: "/v1/resource",
+            headers: {
+              host: "merchant.example",
+              "payment-signature": signed.paymentSignatureHeader,
+            },
+          },
+          res,
+        );
+        check(accepted === true, v.id, `expected seq=${v.seq} accepted`);
+      } else {
+        // Post-Drop-50 (X402CLI-01): both client-side signing AND server middleware must reject.
+        let clientRejected = false;
+        try {
+          x402Mod.signPaymentForRequirement(reqItem, ch.payload.resource, {
+            agentSecretKey: payerSkHex,
+            url: "https://merchant.example/v1/resource",
+            method: "POST",
+            mandateId16: "bb".repeat(16),
+            seq: v.seq,
+            allowedNetworks: [doc.constants.neutral_offline_network],
+            now: fixedNow,
+          });
+        } catch (err) {
+          clientRejected = err.code === "E_SEQ_OUT_OF_RANGE" || err.errorReason === "ap2_seq_exceeds_max";
+        }
+        // Forge a header from a valid seq=1 envelope to assert server middleware also rejects.
         const signed = x402Mod.signPaymentForRequirement(reqItem, ch.payload.resource, {
           agentSecretKey: payerSkHex,
           url: "https://merchant.example/v1/resource",
@@ -401,44 +438,36 @@ async function main() {
           now: fixedNow,
         });
         signed.envelope.payload.voucher.seq = v.seq;
-        headerVal = x402Mod.encodePaymentSignature(signed.envelope);
-      } else {
-        const signed = x402Mod.signPaymentForRequirement(reqItem, ch.payload.resource, {
-          agentSecretKey: payerSkHex,
-          url: "https://merchant.example/v1/resource",
-          method: "POST",
-          mandateId16: "bb".repeat(16),
-          seq: v.seq,
-          allowedNetworks: [doc.constants.neutral_offline_network],
-          now: fixedNow,
-        });
-        headerVal = signed.paymentSignatureHeader;
-      }
-      const res = makeMockRes();
-      const accepted = await mw(
-        {
-          method: "POST",
-          url: "/v1/resource",
-          headers: {
-            host: "merchant.example",
-            "payment-signature": headerVal,
+        const headerVal = x402Mod.encodePaymentSignature(signed.envelope);
+        const res = makeMockRes();
+        const accepted = await mw(
+          {
+            method: "POST",
+            url: "/v1/resource",
+            headers: {
+              host: "merchant.example",
+              "payment-signature": headerVal,
+            },
           },
-        },
-        res,
-      );
-      if (v.expected === "accept") {
-        check(accepted === true, v.id, `expected seq=${v.seq} accepted`);
-      } else {
+          res,
+        );
         const out = await res.done;
         const body = JSON.parse(out.body.toString("utf8"));
-        const okRej = accepted === false && (body.errorReason === "ap2_seq_exceeds_max" || body.errorReason === "invalid_payment_signature");
-        check(okRej, v.id, `expected seq=${v.seq} rejected, got accepted=${accepted} reason=${body.errorReason}`);
+        const serverRejected =
+          accepted === false &&
+          (body.errorReason === "ap2_seq_exceeds_max" || body.errorReason === "invalid_payment_signature");
+        check(
+          clientRejected && serverRejected,
+          v.id,
+          `expected seq=${v.seq} rejected (client=${clientRejected}, server=${serverRejected}, reason=${body.errorReason})`,
+        );
       }
     }
   }
 
+  const tsShort = (doc.source_commits?.typescript_valun_x402 || "620fa23").slice(0, 7);
   console.log(
-    `NODE VERIFY (@valun/x402 @ 9ad7729): passed=${passed} failed=${failed} (sdk=${sdkChecks}, llhttp=${llhttpChecks})`,
+    `NODE VERIFY (@valun/x402 @ ${tsShort}): passed=${passed} failed=${failed} (sdk=${sdkChecks}, llhttp=${llhttpChecks})`,
   );
   process.exit(failed === 0 ? 0 : 1);
 }

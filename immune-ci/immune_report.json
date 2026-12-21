@@ -1,0 +1,541 @@
+{
+  "schema": "valun-immune-gate-report/1",
+  "protocol_version": "1.2.1",
+  "timestamp_utc": "2026-12-19T04:33:38+00:00",
+  "host_os": "Windows-11-10.0.26300-SP0",
+  "inputs": {
+    "conformance_repo": "C:\\Users\\fitzd\\valun-conformance",
+    "py_root": "C:\\tmp\\wt-v120-runtime",
+    "ts_root": "C:\\Users\\fitzd\\valun-sdk-ts",
+    "edge_root": "C:\\Users\\fitzd\\valun-edge-runtime",
+    "diff_root": "C:\\Users\\fitzd\\valun-diff-testing",
+    "vectors": "C:\\Users\\fitzd\\valun-conformance\\vectors\\valun_v1_conformance_vectors.json",
+    "parallel": true
+  },
+  "verdict": "PASS",
+  "exit_code": 0,
+  "total_wall_sec": 30.147,
+  "stages": {
+    "vectors": {
+      "status": "PASS",
+      "wall_sec": 2.859,
+      "path": "C:\\Users\\fitzd\\valun-conformance\\vectors\\valun_v1_conformance_vectors.json",
+      "size_bytes": 426104,
+      "sha256": "adcb99bd4c56a1d19646c22e6ba5cab2dc7ecdd0e3451c5acd5c050d4c62c752",
+      "deterministic": true,
+      "updated": false,
+      "mode": "regenerate",
+      "source_commits": {
+        "python_valun_core": "bc58f498bdd517ffcd9c8612a04d2ea8a3093c1c",
+        "python_valun_core_code": "55381b22227a0811c05547fd59b2810eafcbfe4c",
+        "typescript_valun_x402": "620fa23c27786399a4078b315ffa921fa2b9865a"
+      },
+      "summary": {
+        "total": 140,
+        "core_total": 134,
+        "core_positive": 42,
+        "core_negative": 92,
+        "documented_deltas": 6,
+        "previous_documented_deltas": 11,
+        "closed_delta_count": 5,
+        "closed_deltas": [
+          "JCS-D01",
+          "LOOP-D01",
+          "URL-D01",
+          "URL-D02",
+          "PRF-D02"
+        ],
+        "remaining_delta_ids": [
+          "URL-D03",
+          "URL-D04",
+          "DEN-D01",
+          "PRF-D01",
+          "AMT-D01",
+          "X402-D01"
+        ]
+      }
+    },
+    "python": {
+      "status": "PASS",
+      "python_version": "3.14.7",
+      "commit": "bc58f498bdd517ffcd9c8612a04d2ea8a3093c1c",
+      "vectors": {
+        "exit_code": 0,
+        "passed": 145,
+        "failed": 0,
+        "wall_sec": 1.588
+      },
+      "pytest": {
+        "suite": "tests/test_v120_fuzz_regressions.py",
+        "exit_code": 0,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0,
+        "wall_sec": 6.675
+      },
+      "passed": 158,
+      "failed": 0,
+      "wall_sec": 8.288
+    },
+    "node": {
+      "status": "PASS",
+      "node_version": "v24.21.0",
+      "commit": "620fa23c27786399a4078b315ffa921fa2b9865a",
+      "syntax_ok": true,
+      "syntax_files_checked": 9,
+      "vectors": {
+        "exit_code": 0,
+        "passed": 140,
+        "failed": 0,
+        "sdk_checks": 122,
+        "llhttp_checks": 18,
+        "wall_sec": 0.562
+      },
+      "interop": {
+        "suite": "tests/interop.test.mjs",
+        "exit_code": 0,
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 7676.1804,
+        "wall_sec": 7.743
+      },
+      "passed": 153,
+      "failed": 0,
+      "wall_sec": 8.705
+    },
+    "go": {
+      "status": "PASS",
+      "go_version": "go version go1.23.6 linux/amd64",
+      "runner": "wsl2",
+      "gofmt_ok": true,
+      "unformatted_files": [],
+      "vet_ok": true,
+      "race_enabled": true,
+      "exit_code": 0,
+      "top_level_passed": 7,
+      "subtests_passed": 146,
+      "total_pass_lines": 153,
+      "failed": 0,
+      "test_wall_sec": 1.879,
+      "wall_sec": 5.872
+    },
+    "edge": {
+      "status": "PASS",
+      "commit": "95f42bb8e96465c81194ef281a98ddd769a00944",
+      "syntax_ok": true,
+      "syntax_files_checked": 5,
+      "exit_code": 0,
+      "tests": 32,
+      "pass": 32,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 2570.3729,
+      "test_wall_sec": 2.61,
+      "wall_sec": 2.81
+    },
+    "oracle": {
+      "status": "PASS",
+      "exit_code": 0,
+      "seed": 20261218,
+      "python_commit": "bc58f498bdd517ffcd9c8612a04d2ea8a3093c1c",
+      "ts_commit": "620fa23c27786399a4078b315ffa921fa2b9865a",
+      "scratch_dir": "<ephemeral-tempdir-cleaned>",
+      "baseline_untouched": true,
+      "generator_shim_hits": 1,
+      "total_cases": 10000,
+      "exact_matches": 8269,
+      "exact_parity_rate_pct": 82.69,
+      "accept_reject_matches": 9080,
+      "accept_reject_parity_rate_pct": 90.8,
+      "decision_mismatches": 920,
+      "py_accept_ts_reject": 673,
+      "py_reject_ts_accept": 247,
+      "value_mismatches": 811,
+      "error_reason_only_diffs": 1,
+      "mw_accepted_txid_diffs": 0,
+      "distinct_clusters": 34,
+      "clusters_by_severity": {
+        "P0": 0,
+        "P1": 9,
+        "P2": 20,
+        "benign_strictness_asymmetry": 5
+      },
+      "cases_by_severity": {
+        "P0": 0,
+        "P1": 856,
+        "P2": 836,
+        "benign_strictness_asymmetry": 39
+      },
+      "p0_clusters": 0,
+      "p0_cases": 0,
+      "forwarded_txid_probe": {
+        "total": 100,
+        "matched": 100,
+        "mismatched": 0
+      },
+      "forwarded_adjusted_summary": {
+        "txid_ipc_artifact_cases": 50,
+        "exact_matches": 8319,
+        "exact_parity_rate_pct": 83.19,
+        "value_mismatches": 761,
+        "distinct_clusters": 33,
+        "p1_clusters": 8,
+        "p1_cases": 806
+      },
+      "vs_drop34_baseline": {
+        "baseline_exact_matches": 7084,
+        "delta_exact_matches": 1185,
+        "baseline_exact_parity_pct": 70.84,
+        "delta_exact_parity_pct": 11.85,
+        "baseline_accept_reject_pct": 80.49,
+        "delta_accept_reject_pct": 10.31,
+        "baseline_decision_mismatches": 1951,
+        "delta_decision_mismatches": -1031,
+        "baseline_value_mismatches": 965,
+        "delta_value_mismatches": -154,
+        "baseline_distinct_clusters": 52,
+        "delta_distinct_clusters": -18,
+        "baseline_p0_cases": 40,
+        "delta_p0_cases": -40,
+        "baseline_p1_cases": 1808,
+        "delta_p1_cases": -952,
+        "baseline_mw_txid_diffs": 285,
+        "delta_mw_txid_diffs": -285
+      },
+      "clusters": [
+        {
+          "cluster_id": "JSON-04-unsafe-int-precision-loss-in-ts",
+          "severity": "P1",
+          "count": 166,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 165,
+            "py_reject_ts_accept": 1
+          },
+          "title": "TS parseStrictJson silently rounds integers > 2^53-1 via IEEE-754 JSON.parse; Python preserves exact int"
+        },
+        {
+          "cluster_id": "URL-04-dot-segment-normalization",
+          "severity": "P1",
+          "count": 161,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 152,
+            "py_accept_ts_reject": 9
+          },
+          "title": "Path dot-segment normalization split (TS resolves /../ & /./ & %2e%2e via WHATWG URL; Python preserves raw path)"
+        },
+        {
+          "cluster_id": "X402HDR-04-ts-rounds-huge-ints-in-header",
+          "severity": "P1",
+          "count": 134,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 134
+          },
+          "title": "TS decodeX402Header silently rounds integer literals > 2^53-1 (and turns >=1e309 into Infinity); Python preserves exact ints"
+        },
+        {
+          "cluster_id": "URL-01-userinfo-stripped-in-py",
+          "severity": "P1",
+          "count": 119,
+          "mismatch_kinds": {
+            "py_reject_ts_accept": 119
+          },
+          "title": "Python normalize_request_url accepts & silently strips userinfo (user:pass@); TS rejects"
+        },
+        {
+          "cluster_id": "URL-06-ipv6-and-mapped-ipv4-canonicalization",
+          "severity": "P1",
+          "count": 108,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 106,
+            "py_accept_ts_reject": 2
+          },
+          "title": "IPv6 / IPv4-mapped-IPv6 canonicalization split (TS compresses per RFC 5952 / hex-mapped; Python keeps literal text)"
+        },
+        {
+          "cluster_id": "URL-05-idn-punycode-vs-unicode-host",
+          "severity": "P1",
+          "count": 54,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 54
+          },
+          "title": "IDN/Unicode hostname split (TS Punycode-encodes via WHATWG/UTS46; Python preserves raw UTF-8)"
+        },
+        {
+          "cluster_id": "URL-07-ipv4-noncanonical-forms",
+          "severity": "P1",
+          "count": 54,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 53,
+            "py_accept_ts_reject": 1
+          },
+          "title": "Non-canonical IPv4 hostnames (octal/hex/short/decimal) expanded by TS WHATWG URL; preserved verbatim by Python"
+        },
+        {
+          "cluster_id": "X402TX-01-computeVoucherTxId-formula-mismatch",
+          "severity": "P1",
+          "count": 50,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 50
+          },
+          "title": "TS computeVoucherTxId hashes full canonical JSON of voucher; Python compute_voucher_tx_id hashes BLAKE2b(domain || voucher_signing_message(...))"
+        },
+        {
+          "cluster_id": "PROOF-07-ts-rounds-huge-ints-in-proof",
+          "severity": "P1",
+          "count": 10,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 10
+          },
+          "title": "TS decodeProofFragment silently rounds integers > 2^53-1 inside proof JSON; Python keeps exact int"
+        },
+        {
+          "cluster_id": "X402HDR-01-py-accepts-noncanonical-base64-trailing-bits",
+          "severity": "P2",
+          "count": 129,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 129
+          },
+          "title": "Python decode_x402_header accepts non-canonical base64 trailing padding bits; TS rejects"
+        },
+        {
+          "cluster_id": "URL-11-lone-surrogate-in-url",
+          "severity": "P2",
+          "count": 109,
+          "mismatch_kinds": {
+            "py_reject_ts_accept": 109
+          },
+          "title": "Lone UTF-16 surrogate in URL rejected by Python; replaced/accepted by TS WHATWG URL"
+        },
+        {
+          "cluster_id": "PROOF-03-py-no-depth-cap-in-proof",
+          "severity": "P2",
+          "count": 98,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 98
+          },
+          "title": "Python decode_proof_fragment has no 64-level nesting cap; TS rejects depth > 64"
+        },
+        {
+          "cluster_id": "URL-03-control-or-whitespace-in-url",
+          "severity": "P2",
+          "count": 89,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 89
+          },
+          "title": "Python normalize_request_url accepts ASCII control/whitespace chars; TS rejects"
+        },
+        {
+          "cluster_id": "AMT-01-py-x402-parse-amount-no-i63-cap",
+          "severity": "P2",
+          "count": 85,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 85
+          },
+          "title": "Python x402_netted._parse_amount_str accepts base-10 integer strings > 2^63-1 (and >20 digits); TS parseAmount rejects"
+        },
+        {
+          "cluster_id": "JCS-01-unsafe-int-rejected-in-ts",
+          "severity": "P2",
+          "count": 74,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 74
+          },
+          "title": "TS jcsEncode rejects integers > 2^53-1 (E_FLOAT_FORBIDDEN); Python jcs_encode serializes arbitrary ints"
+        },
+        {
+          "cluster_id": "URL-09-query-path-percent-encoding",
+          "severity": "P2",
+          "count": 64,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 9,
+            "both_accept_value_mismatch": 55
+          },
+          "title": "Query/path percent-encoding & empty-query ('?') normalization split"
+        },
+        {
+          "cluster_id": "SIG-01-py-accepts-uppercase-receipt-signature-hex",
+          "severity": "P2",
+          "count": 47,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 47
+          },
+          "title": "Python verify_signed_receipt accepts uppercase/mixed-case hex signatures; TS requires strictly lowercase hex"
+        },
+        {
+          "cluster_id": "JSON-01-depth-limit-asymmetry",
+          "severity": "P2",
+          "count": 42,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 42
+          },
+          "title": "Python strict_json_loads_bytes has no explicit 64-level nesting cap; TS caps at depth 64"
+        },
+        {
+          "cluster_id": "X402HDR-03-depth-limit-asymmetry",
+          "severity": "P2",
+          "count": 28,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 28
+          },
+          "title": "Python decode_x402_header accepts nesting depth > 64; TS rejects at 64"
+        },
+        {
+          "cluster_id": "PROOF-04-surrogate-in-proof",
+          "severity": "P2",
+          "count": 26,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 26
+          },
+          "title": "Lone UTF-16 surrogate in #proof=v1z. fragment accepted by one or both runtimes"
+        },
+        {
+          "cluster_id": "URL-12-host-or-scheme-syntax-asymmetry",
+          "severity": "P2",
+          "count": 11,
+          "mismatch_kinds": {
+            "py_reject_ts_accept": 2,
+            "py_accept_ts_reject": 5,
+            "both_accept_value_mismatch": 4
+          },
+          "title": "Host/scheme syntax validation asymmetry (TS WHATWG vs Python urlsplit)"
+        },
+        {
+          "cluster_id": "JCS-02-depth-limit-asymmetry",
+          "severity": "P2",
+          "count": 8,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 8
+          },
+          "title": "TS jcsEncode enforces maxDepth=64; Python jcs_encode only hits recursion limit"
+        },
+        {
+          "cluster_id": "PROOF-10-neg-zero-in-proof",
+          "severity": "P2",
+          "count": 8,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 8
+          },
+          "title": "Negative zero (-0) parsed differently inside proof fragment"
+        },
+        {
+          "cluster_id": "X402HDR-05-neg-zero-in-header",
+          "severity": "P2",
+          "count": 8,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 8
+          },
+          "title": "Negative zero (-0) in x402 header parsed as 0 in Python vs -0 in TS"
+        },
+        {
+          "cluster_id": "JSON-03-negative-zero-semantics",
+          "severity": "P2",
+          "count": 4,
+          "mismatch_kinds": {
+            "both_accept_value_mismatch": 4
+          },
+          "title": "Negative zero (-0) parsed as integer 0 in Python vs -0 in JS (same after jcsEncode)"
+        },
+        {
+          "cluster_id": "JCS-03-lone-surrogate-jcs",
+          "severity": "P2",
+          "count": 3,
+          "mismatch_kinds": {
+            "py_reject_ts_accept": 3
+          },
+          "title": "TS jcsEncode escapes lone UTF-16 surrogates (\\ud800); Python raises UnicodeEncodeError"
+        },
+        {
+          "cluster_id": "SIG-04-unsafe-int-in-receipt-body",
+          "severity": "P2",
+          "count": 1,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 1
+          },
+          "title": "Receipt containing integer > 2^53-1 verified in Python but rejected by TS jcsEncode (E_FLOAT_FORBIDDEN)"
+        },
+        {
+          "cluster_id": "X402-08-empty-string-scheme-fallback",
+          "severity": "P2",
+          "count": 1,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 1
+          },
+          "title": "Empty-string scheme/network fallback differs (Python `or` vs TS `??`)"
+        },
+        {
+          "cluster_id": "X402HDR-07-base64-whitespace",
+          "severity": "P2",
+          "count": 1,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 1
+          },
+          "title": "Whitespace handling in x402 header base64 decoding"
+        },
+        {
+          "cluster_id": "URL-13-unicode-whitespace-trim",
+          "severity": "benign_strictness_asymmetry",
+          "count": 14,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 6,
+            "both_accept_value_mismatch": 8
+          },
+          "title": "Leading/trailing non-ASCII Unicode whitespace trimming asymmetry"
+        },
+        {
+          "cluster_id": "HOST-02-ts-misses-valid-ipv6-loopback",
+          "severity": "benign_strictness_asymmetry",
+          "count": 11,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 11
+          },
+          "title": "TS isLoopbackHost rejects alternate valid IPv6 loopback representations (e.g. '0::1', '::0:1', '0000::1', '::ffff:0177...' / expanded mapped)"
+        },
+        {
+          "cluster_id": "PROOF-01-ts-accepts-raw-json-object",
+          "severity": "benign_strictness_asymmetry",
+          "count": 11,
+          "mismatch_kinds": {
+            "py_reject_ts_accept": 11
+          },
+          "title": "TS decodeProofFragment accepts raw JSON string starting with '{'; Python requires v1z./v1j. prefix"
+        },
+        {
+          "cluster_id": "JCS-06-js-integer-valued-float",
+          "severity": "benign_strictness_asymmetry",
+          "count": 2,
+          "mismatch_kinds": {
+            "py_reject_ts_accept": 2
+          },
+          "title": "JS has a single IEEE-754 Number type (1.0 === 1, -0.0 === -0); Python jcs_encode rejects float(1.0)/float(-0.0)"
+        },
+        {
+          "cluster_id": "PROOF-11-ascii-fs-whitespace-trim",
+          "severity": "benign_strictness_asymmetry",
+          "count": 1,
+          "mismatch_kinds": {
+            "py_accept_ts_reject": 1
+          },
+          "title": "Python str.strip() trims C0 separator \\x1c-\\x1f before #proof=; TS String.trim() rejects"
+        }
+      ],
+      "oracle_wall_sec": 26.282,
+      "wall_sec": 27.163
+    },
+    "hygiene": {
+      "status": "PASS",
+      "python_files_ast_checked": 4,
+      "third_party_imports": [],
+      "repo_files_scanned": 22,
+      "jargon_hit_files": [],
+      "jargon_hits": 0,
+      "wall_sec": 0.054
+    }
+  }
+}

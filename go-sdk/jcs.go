@@ -14,6 +14,8 @@ import (
 const (
 	// DefaultMaxJSONDepth caps JSON container nesting during strict parsing and canonicalization.
 	DefaultMaxJSONDepth = 64
+	// DefaultMaxJSONIntDigits caps decimal digits in JSON integer tokens (strictly below IEEE-754 Infinity).
+	DefaultMaxJSONIntDigits = 308
 	// MaxI63 is the largest signed 63-bit integer (2^63 - 1).
 	MaxI63 uint64 = (1 << 63) - 1
 )
@@ -22,6 +24,7 @@ const (
 type JSONOptions struct {
 	MaxBytes      int
 	MaxDepth      int
+	MaxIntDigits  int
 	RejectFloats  bool
 	RequireObject bool
 }
@@ -40,9 +43,14 @@ func ParseStrictJSON(raw []byte, opts JSONOptions) (any, error) {
 	if maxDepth <= 0 {
 		maxDepth = DefaultMaxJSONDepth
 	}
+	maxIntDigits := opts.MaxIntDigits
+	if maxIntDigits <= 0 {
+		maxIntDigits = DefaultMaxJSONIntDigits
+	}
 	p := &jsonParser{
 		src:          raw,
 		maxDepth:     maxDepth,
+		maxIntDigits: maxIntDigits,
 		rejectFloats: opts.RejectFloats,
 	}
 	val, err := p.parseValue(0)
@@ -145,6 +153,13 @@ func writeCanonical(buf *bytes.Buffer, val any, depth, maxDepth int, utf16Order,
 				buf.WriteString(strconv.FormatFloat(f, 'f', -1, 64))
 			}
 		} else {
+			digits := len(s)
+			if strings.HasPrefix(s, "-") {
+				digits--
+			}
+			if digits > DefaultMaxJSONIntDigits {
+				return newError(ErrJSONFormat, fmt.Sprintf("JSON integer literal exceeds maximum of %d digits", DefaultMaxJSONIntDigits))
+			}
 			if s == "-0" {
 				buf.WriteByte('0')
 			} else {
@@ -274,6 +289,7 @@ type jsonParser struct {
 	src          []byte
 	pos          int
 	maxDepth     int
+	maxIntDigits int
 	rejectFloats bool
 }
 
@@ -514,6 +530,7 @@ func (p *jsonParser) parseNumber() (json.Number, error) {
 	if p.pos >= len(p.src) || p.src[p.pos] < '0' || p.src[p.pos] > '9' {
 		return "", newError(ErrJSONFormat, "invalid JSON number")
 	}
+	digitStart := p.pos
 	if p.src[p.pos] == '0' {
 		p.pos++
 		if p.pos < len(p.src) && p.src[p.pos] >= '0' && p.src[p.pos] <= '9' {
@@ -524,6 +541,7 @@ func (p *jsonParser) parseNumber() (json.Number, error) {
 			p.pos++
 		}
 	}
+	intDigits := p.pos - digitStart
 	isFloat := false
 	if p.pos < len(p.src) && p.src[p.pos] == '.' {
 		isFloat = true
@@ -550,6 +568,9 @@ func (p *jsonParser) parseNumber() (json.Number, error) {
 	}
 	if isFloat && p.rejectFloats {
 		return "", newError(ErrFloatForbidden, fmt.Sprintf("floating-point JSON literal %q is forbidden", string(p.src[start:p.pos])))
+	}
+	if !isFloat && p.maxIntDigits > 0 && intDigits > p.maxIntDigits {
+		return "", newError(ErrJSONFormat, fmt.Sprintf("JSON integer literal exceeds maximum of %d digits", p.maxIntDigits))
 	}
 	rawNum := string(p.src[start:p.pos])
 	if !isFloat && rawNum == "-0" {

@@ -2,8 +2,9 @@
   "schema": "valun-conformance-vectors/1",
   "protocol_version": "1.2.1",
   "source_commits": {
-    "python_valun_core": "65301f21f631493df76898a44bc174eafb802288",
-    "typescript_valun_x402": "9ad7729"
+    "python_valun_core": "bc58f498bdd517ffcd9c8612a04d2ea8a3093c1c",
+    "python_valun_core_code": "55381b22227a0811c05547fd59b2810eafcbfe4c",
+    "typescript_valun_x402": "620fa23c27786399a4078b315ffa921fa2b9865a"
   },
   "constants": {
     "max_i63": "9223372036854775807",
@@ -18,10 +19,27 @@
   },
   "summary": {
     "total": 140,
-    "core_total": 129,
+    "core_total": 135,
     "core_positive": 42,
-    "core_negative": 87,
-    "documented_deltas": 11,
+    "core_negative": 93,
+    "documented_deltas": 5,
+    "previous_documented_deltas": 11,
+    "closed_delta_count": 6,
+    "closed_deltas": [
+      "JCS-D01",
+      "LOOP-D01",
+      "URL-D01",
+      "URL-D02",
+      "URL-D04",
+      "PRF-D02"
+    ],
+    "remaining_delta_ids": [
+      "URL-D03",
+      "DEN-D01",
+      "PRF-D01",
+      "AMT-D01",
+      "X402-D01"
+    ],
     "suite_counts": {
       "jcs_canonicalization": 19,
       "http_strict_headers": 18,
@@ -79,7 +97,7 @@
         "expected_sha256": "29a6ca639c9719606dbb5e9232f6950566adccb2c7d17875980615bfc667e196",
         "rfc8785_delta": true,
         "expected_rfc8785_utf16be": "{\"😀\":2,\"דּ\":1}",
-        "note": "Sealed Python 65301f2 (json.dumps sort_keys=True), TS 9ad7729 (compareCodePoints), and browser viewer all sort by Unicode code point (U+FB33 before U+1F600). Strict RFC 8785 section 3.2.3 UTF-16BE code-unit ordering puts U+1F600 (0xD83D 0xDE00) before U+FB33 (0xFB33), verified separately via expected_rfc8785_utf16be."
+        "note": "Sealed Python bc58f49 (json.dumps sort_keys=True), TS 620fa23 (compareCodePoints), and browser viewer all sort by Unicode code point (U+FB33 before U+1F600). Strict RFC 8785 section 3.2.3 UTF-16BE code-unit ordering puts U+1F600 (0xD83D 0xDE00) before U+FB33 (0xFB33), verified separately via expected_rfc8785_utf16be."
       },
       {
         "id": "JCS-P06",
@@ -221,14 +239,14 @@
       {
         "id": "JCS-D01",
         "description": "Lone UTF-16 high surrogate escape \\uD800",
-        "parity": "documented_delta",
+        "parity": "exact_3way",
         "expected": "reject",
         "python_expected": "reject",
-        "node_expected": "accept",
+        "node_expected": "reject",
         "go_expected": "reject",
         "reason": "lone_surrogate",
         "input_json": "{\"a\":\"\\uD800\"}",
-        "note": "Python passport.strict_json_loads_bytes (65301f2) and Go reject lone surrogates; TS crypto.parseStrictJson (9ad7729) delegates to JS JSON.parse, which accepts them."
+        "note": "Closed in Drop-50 (TS 620fa23): TS crypto.parseStrictJson now rejects lone UTF-16 surrogates by default (rejectLoneSurrogates=true), matching Python and Go."
       }
     ],
     "http_strict_headers": [
@@ -620,13 +638,13 @@
         "id": "LOOP-D01",
         "kind": "loopback",
         "description": "IPv6-mapped 0.127.0.1 written as ::ffff:7f:1 (not 127.0.0.0/8)",
-        "parity": "documented_delta",
+        "parity": "exact_3way",
         "input": "::ffff:7f:1",
         "expected": false,
         "python_expected": false,
-        "node_expected": true,
+        "node_expected": false,
         "go_expected": false,
-        "note": "proxy_client.mjs:90 checks cleaned.startsWith('::ffff:7f'), which falsely classifies ::ffff:7f:1 (0.127.0.1) as loopback. Python ipaddress and Go net/netip return false."
+        "note": "Closed in Drop-50 (TS 620fa23, HOST-01): TS isLoopbackHost replaced the ::ffff:7f prefix check with strict 128-bit IPv6 parsing, matching Python ipaddress and Go net/netip."
       },
       {
         "id": "URL-P01",
@@ -723,27 +741,25 @@
         "id": "URL-D01",
         "kind": "url",
         "description": "Embedded userinfo credentials in URL",
-        "parity": "documented_delta",
+        "parity": "exact_3way",
         "input": "https://user:pass@example.com/a",
         "expected": "reject",
-        "python_expected": "accept",
+        "python_expected": "reject",
         "node_expected": "reject",
         "go_expected": "reject",
-        "python_normalized": "https://example.com/a",
-        "note": "TS normalizeRequestUrl, Go NormalizeRequestURL, and Python passport.parse_target_url reject userinfo; Python x402_netted.normalize_request_url silently drops it."
+        "note": "Closed in Drop-51 (Python bc58f49, URL-01): Python x402_netted.normalize_request_url now rejects authority userinfo, matching TS, Go, and passport.parse_target_url."
       },
       {
         "id": "URL-D02",
         "kind": "url",
         "description": "Backslash in URL authority/path",
-        "parity": "documented_delta",
+        "parity": "exact_3way",
         "input": "https://example.com\\evil",
         "expected": "reject",
-        "python_expected": "accept",
+        "python_expected": "reject",
         "node_expected": "reject",
         "go_expected": "reject",
-        "python_normalized": "https://example.com\\evil/",
-        "note": "TS normalizeRequestUrl, Go NormalizeRequestURL, and Python passport.parse_target_url reject backslashes; Python x402_netted.normalize_request_url accepts them."
+        "note": "Closed in Drop-51 (Python bc58f49, URL-02): Python x402_netted.normalize_request_url now rejects backslashes, matching TS, Go, and passport.parse_target_url."
       },
       {
         "id": "URL-D03",
@@ -763,14 +779,13 @@
         "id": "URL-D04",
         "kind": "url",
         "description": "Triple-slash URL https:///missing-host (RFC 3986 empty authority vs WHATWG slash collapse)",
-        "parity": "documented_delta",
+        "parity": "exact_3way",
         "input": "https:///missing-host",
         "expected": "reject",
         "python_expected": "reject",
-        "node_expected": "accept",
+        "node_expected": "reject",
         "go_expected": "reject",
-        "node_normalized": "https://missing-host/",
-        "note": "Python urlsplit and Go net/url reject empty authority; WHATWG URL collapses extra slashes for special schemes and promotes 'missing-host' to host."
+        "note": "Closed in Drop-95 (TS v1.2.1 seal): @valun/x402 normalizeRequestUrl now rejects empty-authority triple-slash URLs, matching Python, Edge, and Go."
       },
       {
         "id": "RED-N01",
@@ -1338,13 +1353,13 @@
       {
         "id": "PRF-D02",
         "description": "v1z. fragment containing non-standard JSON NaN",
-        "parity": "documented_delta",
+        "parity": "exact_3way",
         "expected": "reject",
-        "python_expected": "accept",
+        "python_expected": "reject",
         "node_expected": "reject",
         "go_expected": "reject",
         "input": "v1z.q1ZKVLLyS_SrBQA",
-        "note": "Python erc8004_accountability.py:139 calls json.loads without parse_constant, accepting NaN; TS and Go reject."
+        "note": "Closed in Drop-51 (Python bc58f49, PROOF-02): Python decode_proof_fragment now passes parse_constant=_reject_constant, rejecting NaN/Infinity like TS and Go."
       }
     ],
     "x402_v2_wire": [
@@ -1476,7 +1491,7 @@
         "header_b64": "eyJhY2NlcHRlZCI6eyJhbW91bnQiOiIxMDAiLCJhc3NldCI6IkJUQy1TQVQiLCJleHRyYSI6eyJjcmVkaXRUaWVyUmVxdWlyZWQiOjAsImV4cGlyZXNBdCI6MTc2NjEwMDA2MCwibGF0dGljZVNjYWxlIjoxLCJtZXJjaGFudElkMTYiOiIzMjRhMDE5NWMwOGZmMGJjZGE0OTRiMzFmNmMyMGIxOCIsIm1ldGhvZCI6IlBPU1QiLCJxdW90ZUlkIjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsInNsb3QzUHJlZGljYXRlSGFzaCI6IjdjYmU3OWFhYjY3M2Q3M2M1MGExZTViMGQ1MzZhYjhmNDkxZGQ2NDhjYzZkNGQ3YjFkNDhiOWIzMDQ1ZGIwYzQiLCJ2YXVsdElkIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsIndhcnJhbnR5UmVxdWlyZWQiOmZhbHNlfSwibWF4VGltZW91dFNlY29uZHMiOjYwLCJuZXR3b3JrIjoidmFsdW46djIwLW9mZmxpbmUiLCJwYXlUbyI6Im1lcmNoYW50OmNvbmZvcm1hbmNlLXRlc3QiLCJzY2hlbWUiOiJ2YWx1bi1uZXR0ZWQifSwibmV0d29yayI6InZhbHVuOnYyMC1vZmZsaW5lIiwicGF5bG9hZCI6eyJ2b3VjaGVyIjp7ImFtb3VudCI6IjEwMCIsImFzc2V0IjoiQlRDLVNBVCIsImV4cGlyZXNBdCI6MTc2NjEwMDA2MCwiaXNzdWVkQXQiOjE3NjYxMDAwMDAsIm1hbmRhdGVJZCI6ImJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwibWVyY2hhbnRJZDE2IjoiMzI0YTAxOTVjMDhmZjBiY2RhNDk0YjMxZjZjMjBiMTgiLCJtZXRob2QiOiJQT1NUIiwibm9uY2UiOiJkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZCIsInBheVRvIjoibWVyY2hhbnQ6Y29uZm9ybWFuY2UtdGVzdCIsInBheWVyIjoiMDIzNjlkZDliNzZlOTBmZTljZjcwZDViYjMzNjczOWRmMTg1MzAxMjc0ZDY5M2NmZTgwMDg1YjEzMWQ4NzcxOThlIiwicXVvdGVJZCI6ImNjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2MiLCJyZWNlaXB0OTdIZXgiOiIwMDAwMDAwMDAwMDAwMDAxMDAwMDAwMDAwMDAwMDA2NDMyNGEwMTk1YzA4ZmYwYmNkYTQ5NGIzMWY2YzIwYjE4MDMxNzlhNDU0MGQ1NGI4YzM5M2NmNjNkMTc0MTE5YzhlM2QzNDU3ZmY2ODFlYjFkNjY1ODc5MjkxMDYxYzM5YzlmM2ZkMzVjZGQ0ZmIzNGY4ZTgxMjc5OTIxNjY2ZjM5ZWViZjQ5NWUxZTQ5NmExMDVjZTBlMGQxYzU1ZTA5MWQxNyIsInNlcSI6MSwic2lnbmF0dXJlSGV4IjoiMDMxMjMwYTI5NTc4YjBhNGZlMDIxZWQ2OTU0YzUyYjg5MDEyMzMyNTM4ZGNjNzdiZDBiNWZmMzUzNzUwZGU5NGRmNmY4NmI1ZjIyYjUzZjQ1ZWI1NGE3MDE3YTNlNDY1ZTQ4MDZjMzhhYzk3MDdmNTYzNTQ2ZDEwYTIzNDdhY2RmYSIsInVybCI6Imh0dHBzOi8vbWVyY2hhbnQuZXhhbXBsZS92MS9yZXNvdXJjZSIsInZhdWx0SWQiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwidmVyc2lvbiI6Mn19LCJyZXNvdXJjZSI6eyJkZXNjcmlwdGlvbiI6IlZhbHVuIGNvbmZvcm1hbmNlIGZpeHR1cmUiLCJtaW1lVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJ1cmwiOiJodHRwczovL21lcmNoYW50LmV4YW1wbGUvdjEvcmVzb3VyY2UifSwic2NoZW1lIjoidmFsdW4tbmV0dGVkIiwieDQwMlZlcnNpb24iOjJ9",
         "expected_receipt_msg_hex": "1a5da5e400b6e849a6c7383032b19666bd38de521308248a6f0b601adcf771e3",
         "expected_voucher_msg_hex": "4ad6cabe9def88c6fdea2242b9486f28d6d6817458336753225aed6e52cbe471",
-        "expected_tx_id_hex": "7aaa9d584c22881b258588861ee21e3b4004b77b095c16254c9d119399680d87",
+        "expected_tx_id_hex": "b2b11fd21a34c3b9c7c456cfd1dd0450885c939128caaf88d5b49e5c5401df33",
         "payer_pubkey_hex": "02369dd9b76e90fe9cf70d5bb336739df185301274d693cfe80085b131d877198e",
         "vault_id_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "mandate_id_hex": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",

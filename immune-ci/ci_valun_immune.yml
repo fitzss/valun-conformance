@@ -1,0 +1,285 @@
+# Copy-paste template for `.github/workflows/valun-immune.yml`.
+#
+# Runs the Valun 4-language immune gate (Python `valun-core`, TypeScript
+# `@valun/x402`, Go `github.com/fitzss/valun-go` with `-race`, and WinterCG
+# `@valun/edge` in a strict `vm.Context`) plus the 10,000-case differential
+# oracle (`P0 == 0`) on every pull request, `main` push, and `v*` release tag.
+#
+# Configure repository variables (or override defaults below) for sibling repos,
+# and add `secrets.VALUN_READ_TOKEN` (contents:read) if any sibling repo is private.
+
+name: Valun 4-Language Immune Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      run_oracle:
+        description: "Run 10,000-case cross-language differential oracle"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: valun-immune-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  VALUN_CORE_REPO: ${{ vars.VALUN_CORE_REPO || 'fitzss/valun-core' }}
+  VALUN_CORE_REF: ${{ vars.VALUN_CORE_REF || 'feat/v120-runtime' }}
+  VALUN_TS_REPO: ${{ vars.VALUN_TS_REPO || 'fitzss/valun-sdk-ts' }}
+  VALUN_TS_REF: ${{ vars.VALUN_TS_REF || 'main' }}
+  VALUN_EDGE_REPO: ${{ vars.VALUN_EDGE_REPO || 'fitzss/valun-edge-runtime' }}
+  VALUN_EDGE_REF: ${{ vars.VALUN_EDGE_REF || 'main' }}
+  VALUN_DIFF_REPO: ${{ vars.VALUN_DIFF_REPO || 'fitzss/valun-diff-testing' }}
+  VALUN_DIFF_REF: ${{ vars.VALUN_DIFF_REF || 'main' }}
+
+jobs:
+  vectors-and-hygiene:
+    name: Vectors Determinism & Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout valun-conformance
+        uses: actions/checkout@v4
+        with:
+          path: valun-conformance
+
+      - name: Checkout valun-core (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VALUN_CORE_REPO }}
+          ref: ${{ env.VALUN_CORE_REF }}
+          path: wt-v120-runtime
+          token: ${{ secrets.VALUN_READ_TOKEN || github.token }}
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify deterministic vectors & AST/jargon hygiene
+        working-directory: valun-conformance
+        run: |
+          python -B immune-ci/run_immune_gate.py \
+            --py-root "$GITHUB_WORKSPACE/wt-v120-runtime" \
+            --only vectors,hygiene \
+            --check-only \
+            --json-out "$RUNNER_TEMP/report-vectors-hygiene.json"
+
+  conformance-matrix:
+    name: ${{ matrix.label }}
+    needs: vectors-and-hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Python valun-core (3.12)
+            stage: python
+            python-version: "3.12"
+            node-version: ""
+            go-version: ""
+            need-py: true
+            need-ts: false
+            need-edge: false
+          - label: Node @valun/x402 (24)
+            stage: node
+            python-version: "3.12"
+            node-version: "24"
+            go-version: ""
+            need-py: true
+            need-ts: true
+            need-edge: false
+          - label: Go valun-go (1.23.6 -race)
+            stage: go
+            python-version: "3.12"
+            node-version: ""
+            go-version: "1.23.6"
+            need-py: false
+            need-ts: false
+            need-edge: false
+          - label: WinterCG @valun/edge (24)
+            # Note: valun-edge-runtime/tests/edge_runtime.test.mjs currently pins
+            # a host path for SDK_ROOT; parameterize it via env before enforcing on Linux.
+            stage: edge
+            python-version: "3.12"
+            node-version: "24"
+            go-version: ""
+            need-py: false
+            need-ts: true
+            need-edge: true
+
+    steps:
+      - name: Checkout valun-conformance
+        uses: actions/checkout@v4
+        with:
+          path: valun-conformance
+
+      - name: Checkout valun-core (read-only)
+        if: matrix.need-py
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VALUN_CORE_REPO }}
+          ref: ${{ env.VALUN_CORE_REF }}
+          path: wt-v120-runtime
+          token: ${{ secrets.VALUN_READ_TOKEN || github.token }}
+
+      - name: Checkout valun-sdk-ts (read-only)
+        if: matrix.need-ts
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VALUN_TS_REPO }}
+          ref: ${{ env.VALUN_TS_REF }}
+          path: valun-sdk-ts
+          token: ${{ secrets.VALUN_READ_TOKEN || github.token }}
+
+      - name: Checkout valun-edge-runtime (read-only)
+        if: matrix.need-edge
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VALUN_EDGE_REPO }}
+          ref: ${{ env.VALUN_EDGE_REF }}
+          path: valun-edge-runtime
+          token: ${{ secrets.VALUN_READ_TOKEN || github.token }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install pytest (Python stage only)
+        if: matrix.stage == 'python'
+        run: python -m pip install --disable-pip-version-check --quiet pytest
+
+      - name: Setup Node.js
+        if: matrix.node-version != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Setup Go
+        if: matrix.go-version != ''
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go-version }}
+
+      - name: Run stage (${{ matrix.stage }})
+        working-directory: valun-conformance
+        run: |
+          python -B immune-ci/run_immune_gate.py \
+            --py-root "$GITHUB_WORKSPACE/wt-v120-runtime" \
+            --ts-root "$GITHUB_WORKSPACE/valun-sdk-ts" \
+            --edge-root "$GITHUB_WORKSPACE/valun-edge-runtime" \
+            --only "${{ matrix.stage }}" \
+            --json-out "$RUNNER_TEMP/report-${{ matrix.stage }}.json"
+
+      - name: Cross-compile Go SDK (linux/amd64 + windows/amd64)
+        if: matrix.stage == 'go'
+        working-directory: valun-conformance/go-sdk
+        run: |
+          go build ./...
+          GOOS=windows GOARCH=amd64 go build ./...
+
+      - name: Upload stage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immune-report-${{ matrix.stage }}
+          path: ${{ runner.temp }}/report-${{ matrix.stage }}.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  diff-oracle-10k:
+    name: Differential Oracle (10,000 cases, P0 == 0)
+    needs: vectors-and-hygiene
+    if: github.event_name != 'workflow_dispatch' || inputs.run_oracle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout valun-conformance
+        uses: actions/checkout@v4
+        with:
+          path: valun-conformance
+
+      - name: Checkout valun-core (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VALUN_CORE_REPO }}
+          ref: ${{ env.VALUN_CORE_REF }}
+          path: wt-v120-runtime
+          token: ${{ secrets.VALUN_READ_TOKEN || github.token }}
+
+      - name: Checkout valun-sdk-ts (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VALUN_TS_REPO }}
+          ref: ${{ env.VALUN_TS_REF }}
+          path: valun-sdk-ts
+          token: ${{ secrets.VALUN_READ_TOKEN || github.token }}
+
+      - name: Checkout valun-diff-testing (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VALUN_DIFF_REPO }}
+          ref: ${{ env.VALUN_DIFF_REF }}
+          path: valun-diff-testing
+          token: ${{ secrets.VALUN_READ_TOKEN || github.token }}
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run 10,000-case differential oracle
+        working-directory: valun-conformance
+        run: |
+          python -B immune-ci/run_immune_gate.py \
+            --py-root "$GITHUB_WORKSPACE/wt-v120-runtime" \
+            --ts-root "$GITHUB_WORKSPACE/valun-sdk-ts" \
+            --diff-root "$GITHUB_WORKSPACE/valun-diff-testing" \
+            --only oracle \
+            --oracle-out-dir "$RUNNER_TEMP/valun-oracle-scratch" \
+            --json-out "$RUNNER_TEMP/report-oracle.json"
+
+      - name: Upload differential oracle report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immune-report-oracle
+          path: |
+            ${{ runner.temp }}/report-oracle.json
+            ${{ runner.temp }}/valun-oracle-scratch/diff_oracle_results.json
+            ${{ runner.temp }}/valun-oracle-scratch/minimized_reproducers.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  immune-gate-required:
+    name: Immune Gate Verdict
+    needs: [vectors-and-hygiene, conformance-matrix, diff-oracle-10k]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assert all required jobs succeeded
+        run: |
+          if [ "${{ needs.vectors-and-hygiene.result }}" != "success" ] || \
+             [ "${{ needs.conformance-matrix.result }}" != "success" ] || \
+             { [ "${{ needs.diff-oracle-10k.result }}" != "success" ] && [ "${{ needs.diff-oracle-10k.result }}" != "skipped" ]; }; then
+            echo "Immune gate failed: vectors=${{ needs.vectors-and-hygiene.result }} matrix=${{ needs.conformance-matrix.result }} oracle=${{ needs.diff-oracle-10k.result }}"
+            exit 1
+          fi
+          echo "Valun 4-language immune gate PASSED."

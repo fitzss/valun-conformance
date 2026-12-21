@@ -102,6 +102,18 @@ func NormalizeRequestURL(raw string) (string, error) {
 	if u.Host == "" {
 		return "", newError(ErrInvalidURL, "request URL is missing a host")
 	}
+	if strings.HasPrefix(u.Host, "[") {
+		closeIdx := strings.IndexByte(u.Host, ']')
+		if closeIdx <= 1 || (closeIdx+1 < len(u.Host) && u.Host[closeIdx+1] != ':') {
+			return "", newError(ErrInvalidURL, "malformed bracketed IPv6 host literal")
+		}
+		addr, addrErr := netip.ParseAddr(u.Host[1:closeIdx])
+		if addrErr != nil || !addr.Is6() || addr.Zone() != "" {
+			return "", newError(ErrInvalidURL, "invalid IPv6 host literal")
+		}
+	} else if strings.ContainsAny(u.Host, "[]") {
+		return "", newError(ErrInvalidURL, "unexpected bracket in request URL host")
+	}
 	hostname := strings.ToLower(u.Hostname())
 	if hostname == "" {
 		return "", newError(ErrInvalidURL, "request URL is missing a hostname")

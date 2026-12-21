@@ -119,10 +119,30 @@ type x402Vector struct {
 
 func loadVectors(t *testing.T) vectorDoc {
 	t.Helper()
-	path := filepath.Join("..", "vectors", "valun_v1_conformance_vectors.json")
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read vectors: %v", err)
+	candidates := []string{}
+	if envPath := os.Getenv("VALUN_CONFORMANCE_VECTORS"); envPath != "" {
+		candidates = append(candidates, envPath)
+	}
+	candidates = append(
+		candidates,
+		filepath.Join("testdata", "valun_v1_conformance_vectors.json"),
+		filepath.Join("..", "vectors", "valun_v1_conformance_vectors.json"),
+	)
+	var raw []byte
+	var lastErr error
+	for _, p := range candidates {
+		b, err := os.ReadFile(p)
+		if err == nil {
+			raw = b
+			break
+		}
+		lastErr = err
+	}
+	if raw == nil {
+		if os.IsNotExist(lastErr) {
+			t.Skipf("conformance vector fixture not bundled in standalone copy (%v); set VALUN_CONFORMANCE_VECTORS or copy vectors/ into testdata/", lastErr)
+		}
+		t.Fatalf("read vectors: %v", lastErr)
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()

@@ -372,15 +372,23 @@ func VoucherSigningMessage(voucher map[string]any, warrantyHeader, ap2Mandate, c
 	return SumBLAKE2b256(buf), nil
 }
 
-// ComputeVoucherTxID returns the lowercase hex BLAKE2b-256 transaction ID of a voucher map.
+// ComputeVoucherTxID returns the lowercase hex BLAKE2b-256 transaction ID of a voucher map
+// with empty optional attachments, aligned with valun_core.x402_netted.compute_voucher_tx_id
+// and @valun/x402 computeVoucherTxId (Drop-50 X402TX-01).
 func ComputeVoucherTxID(voucher map[string]any) (string, error) {
-	canon, err := CanonicalizeValueAllowFloats(voucher)
+	return ComputeVoucherTxIDWithAttachments(voucher, "", "", "")
+}
+
+// ComputeVoucherTxIDWithAttachments returns the deterministic 64-hex off-chain transaction ID
+// bound strictly to BLAKE2b-256("valun/x402-netted/tx/2:" || VoucherSigningMessage(...)).
+func ComputeVoucherTxIDWithAttachments(voucher map[string]any, warrantyHeader, ap2Mandate, creditProofB64 string) (string, error) {
+	canonicalMsg, err := VoucherSigningMessage(voucher, warrantyHeader, ap2Mandate, creditProofB64)
 	if err != nil {
 		return "", err
 	}
-	buf := make([]byte, 0, len(voucherTxDomain)+len(canon))
+	buf := make([]byte, 0, len(voucherTxDomain)+len(canonicalMsg))
 	buf = append(buf, voucherTxDomain...)
-	buf = append(buf, canon...)
+	buf = append(buf, canonicalMsg[:]...)
 	sum := SumBLAKE2b256(buf)
 	return hex.EncodeToString(sum[:]), nil
 }
